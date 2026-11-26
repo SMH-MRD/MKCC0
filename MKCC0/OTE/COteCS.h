@@ -255,5 +255,6 @@ private:
 	static int flg_0notch_hold ;
     static INT16 otecs_plc_setting;
     static INT16 forced_opedesk;
+    static INT16 otecs_debug_flg;
 };
 

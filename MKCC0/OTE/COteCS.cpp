@@ -36,7 +36,7 @@ ST_OTE_CS_INF COteCS::st_work;
 ST_OTE_CS_OBJ COteCS::st_obj;
 
 int COteCS::flg_0notch_hold;
-INT16 COteCS::otecs_plc_setting;
+INT16 COteCS::otecs_debug_flg;
 INT16 COteCS::forced_opedesk;
 
 static COteEnv* pEnvObj;
@@ -818,8 +818,8 @@ HRESULT COteCS::fault_check_hhgg38(int id) {
 			}
 		}
 		else {
-			pOteCsInf->video_delay_chk_req = L_OFF;//映像遅延のチェック要求
-			pOteCsInf->ote_interlock &= ~FLTS_MASK_ERR_OTE_CAM_TM_OVER;
+			pOteCsInf->video_delay_chk_req	= L_OFF;//映像遅延のチェック要求
+			pOteCsInf->ote_interlock		&= ~FLTS_MASK_ERR_OTE_CAM_TM_OVER;
 		}
 		//# 制御通信遅延過大
 		//とりあえずバイパス機能無効にしておく
@@ -890,9 +890,9 @@ HRESULT COteCS::fault_check_hhgg38(int id) {
 HRESULT COteCS::video_delay_check_manage_hhgg38(int id) {
 	//## 映像遅延チェック要求セット＋遅延取り込み
 	if (
-		(pOteCsInf->ope_source_mode & OTE_OPE_SOURCE_CODE_OPEPNL) &&					//遠隔操作卓有効
+		(pOteCsInf->ope_source_mode & OTE_OPE_SOURCE_CODE_OPEPNL) &&						//遠隔操作卓有効
 		!(pin_opepnl->st_hhgg38.plc_setting & OTE_CODE_OPEPLC_SET_VDELAY_IL_BYPASS) &&		//バイパス無し
-		//	!(pin_opepnl->plc_info & OTE_CODE_OPEPLC_INFO_NOTCH_ALL0) &&			//全ノッチ0ではない
+		(pOteCCInf->st_msg_pc_u_rcv.body.st.lamp[OTE_PNL_CTRLS::syukan_on].code) &&			//クレーン主幹　ON
 		(pOteCCInf->st_msg_pc_u_rcv.body.st.lamp[OTE_PNL_CTRLS::ope_ready].code || (pOteCsInf->video_delay_chk_ctrl & OTE_CS_CODE_V_DELAY_COM_AUTO_PRM))		//操作準備完了
 		)
 	{
@@ -900,7 +900,7 @@ HRESULT COteCS::video_delay_check_manage_hhgg38(int id) {
 		pOteCsInf->video_delay_sec = pOteAuxAgInf->v_delay_sec;	//映像遅延時間セット　	遅延計測値取り込み
 	}
 	else {
-		if (otecs_plc_setting) {
+		if (otecs_debug_flg) {
 			pOteCsInf->video_delay_chk_req = L_ON;				//映像遅延チェック要求　AUXEQへの指令
 		}
 		else {
@@ -910,11 +910,14 @@ HRESULT COteCS::video_delay_check_manage_hhgg38(int id) {
 	}
 
 	// 映像遅延チェックデバイスON/OFF制御
-	if ((pOteCsInf->ope_source_mode & OTE_OPE_SOURCE_CODE_OPEPNL) || (forced_opedesk)) {				//遠隔操作卓有効
-		if (
-			(pOteAuxAgInf->v_delay_chk_status & OTEAUXAG_CODE_V_DELAY_TRIG_ON_CHK) ||						//AUXEQからの映像遅延チェック用ランプON指令がある　または
-			(pOteAuxPolInf->st_img_proc.v_delay_auto_prm_step == OTEAUXPOL_CODE_V_DELAY_APARAM_STEP_ON_COM) //AUXEQからの映像遅延自動パラメータセットのためのON要求がある
-			)
+	if ((pOteCsInf->ope_source_mode & OTE_OPE_SOURCE_CODE_OPEPNL) || (forced_opedesk)) {						//遠隔操作卓有効
+
+		if (pOteAuxAgInf->v_delay_chk_status & OTEAUXAG_CODE_V_DELAY_TRIG_ON_CHK) 								//AUXEQからの映像遅延チェック用ランプON指令がある
+		{
+			pOteCsInf->pnl_ctrl[OTE_PNL_CTRLS::v_delay_device] = L_ON;
+		}
+
+		if (pOteAuxPolInf->st_img_proc.v_delay_auto_prm_step == OTEAUXPOL_CODE_V_DELAY_APARAM_STEP_ON_COM)		//AUXEQからの映像遅延自動パラメータセットのためのON要求がある
 		{
 			pOteCsInf->pnl_ctrl[OTE_PNL_CTRLS::v_delay_device] = L_ON;
 		}
@@ -959,7 +962,7 @@ HRESULT COteCS::video_delay_check_manage_hhgg38(int id) {
 	}
 	//#パラメータLOAD要求
 	if ((pOteCCInf->crane_product_id.i64[0]) && !(crane_product_i64_last) ||	//初期化時のロード クレーン製品IDが0から有効値に変わったタイミングでロード要求
-		(pOteUi->pnl_ctrl[OTE_PNL_CTRLS::v_delay_load_prm])) {				//サブパネルのPB入力でロード
+		(pOteUi->pnl_ctrl[OTE_PNL_CTRLS::v_delay_load_prm])) {					//サブパネルのPB入力でロード
 		pOteCsInf->video_delay_chk_ctrl |= OTE_CS_CODE_V_DELAY_COM_PRM_LOAD;
 		pOteCsInf->video_delay_chk_ctrl &= ~OTE_CS_CODE_V_DELAY_COM_PRM_SAVE;
 	}
@@ -1730,13 +1733,13 @@ LRESULT CALLBACK COteCS::PanelProc(HWND hDlg, UINT msg, WPARAM wp, LPARAM lp) {
 		case IDC_TASK_ITEM_CHECK2: {
 			switch (inf.panel_func_id) {
 			case IDC_TASK_FUNC_RADIO1: {
-				if (otecs_plc_setting) {
-					otecs_plc_setting = L_OFF;
+				if (otecs_debug_flg) {
+					otecs_debug_flg = L_OFF;
 					//チェックを外す
 					SendMessage(GetDlgItem(inf.hwnd_opepane, IDC_TASK_ITEM_CHECK2), BM_SETCHECK, BST_UNCHECKED, 0L);
 				}
 				else {
-					otecs_plc_setting = L_ON;
+					otecs_debug_flg = L_ON;
 				}
 			}break;
 			default:break;

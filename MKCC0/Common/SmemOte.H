@@ -125,6 +125,7 @@ typedef struct _ST_OTE_ENV_INF {
 #define OTE_CS_CODE_V_DELAY_COM_AUTO_PRM	0x0002	//自動パラメータ設定要求
 #define OTE_CS_CODE_V_DELAY_COM_PRM_SAVE	0x0004	//パラメータ設定保存要求
 #define OTE_CS_CODE_V_DELAY_COM_PRM_LOAD	0x0008	//パラメータ設定読込要求
+#define OTE_CS_CODE_V_DELAY_COM_CHK_SUSPEND	0x0010	//遅延チェック待機要求
 
 
 #define OTE_CS_CODE_OPTION_SITE_ESTP_ACTIVE			0x0001	//機側非常停止検出有効

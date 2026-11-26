@@ -226,10 +226,13 @@ int COteAuxAgent::parse() {           //メイン処理
 			QueryPerformanceCounter(&pAuxAgInf->end_count);//計測完了カウンタ値取得
 			pAuxAgInf->v_delay_sec = (double)(pAuxAgInf->end_count.QuadPart - pAuxAgInf->start_count.QuadPart) / (double)pAuxAgInf->frequency.QuadPart;
 			pAuxAgInf->v_delay_chk_status |= OTEAUXAG_CODE_V_DELAY_STANDBY;
+			pAuxAgInf->v_delay_chk_status &= ~OTEAUXAG_CODE_V_DELAY_CHK_TMOV;
+
 		}
 		else if (pAuxAgInf->v_delay_chk_status == OTEAUXAG_CODE_V_DELAY_CHK_TMOV) {
 			pAuxAgInf->v_delay_tmov_cnt++;
 			pAuxAgInf->v_delay_chk_status |= OTEAUXAG_CODE_V_DELAY_STANDBY;
+			pAuxAgInf->v_delay_chk_status &= ~OTEAUXAG_CODE_V_DELAY_CHK_FIN;
 		}
 		else;
 

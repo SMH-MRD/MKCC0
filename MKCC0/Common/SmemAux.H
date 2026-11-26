@@ -164,6 +164,7 @@ typedef struct _ST_OTE_AUX_ENV_INF {
 
 	ST_DEVICE_CODE device_code;
 	INT32 video_delay_chk_func_active = L_ON;		//ビデオ遅延チェック機能有効フラグ
+	INT32 video_delay_chk_func_suspend = L_OFF;		//ビデオ遅延チェック機能保留フラグ
 	INT32 video_delay_chk_device_forth_on = L_OFF;	//ビデオ遅延チェック用デバイス強制ONフラグ
 	INT32 video_delay_chk_auto_prm_set_req = L_OFF;	//ビデオ遅延チェック用自動パラメータ設定要求フラグ
 	INT32 video_delay_chk_prm_save_req = L_OFF;	//ビデオ遅延チェック用パラメータ保存要求フラグ
