@@ -402,6 +402,13 @@ int COteAuxPol::parse() {           //メイン処理
 	// 4. 検出処理
 	pst_img_proc->is_target_detected = GetCraneDeviceStatus(pst_img_proc);
 
+
+	//	5.ROI出力（サブパネル表示用）
+	st_aux_pol_inf.tg_roif.X		= (float)pImgPrm->rc_mat_roi_criterion.x / AUXPOL_CAMERA_W;	//映像遅延チェック用ROI正規化矩形
+	st_aux_pol_inf.tg_roif.Y		= (float)pImgPrm->rc_mat_roi_criterion.y / AUXPOL_CAMERA_H;
+	st_aux_pol_inf.tg_roif.Width	= (float)pImgPrm->rc_mat_roi_criterion.width / AUXPOL_CAMERA_W;
+	st_aux_pol_inf.tg_roif.Height	= (float)pImgPrm->rc_mat_roi_criterion.height / AUXPOL_CAMERA_H;
+
 	return STAT_OK;
 }
 int COteAuxPol::output() {          //出力処理

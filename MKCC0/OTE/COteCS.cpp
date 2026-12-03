@@ -1761,6 +1761,18 @@ LRESULT CALLBACK COteCS::PanelProc(HWND hDlg, UINT msg, WPARAM wp, LPARAM lp) {
 			}
 		}break;
 		case IDC_TASK_ITEM_CHECK4:
+			switch (inf.panel_func_id) {
+			case IDC_TASK_FUNC_RADIO1: {
+				wstring wstr;
+				int n = GetDlgItemText(hDlg, IDC_TASK_EDIT2, (LPTSTR)wstr.c_str(), 128);
+				if(n){
+					pOteCsInf->video_delay_interval_count = stoi(wstr.c_str());
+				}
+				//チェックを外す
+				SendMessage(GetDlgItem(inf.hwnd_opepane, IDC_TASK_ITEM_CHECK4), BM_SETCHECK, BST_UNCHECKED, 0L);
+			}break;
+			default:break;
+			}
 		case IDC_TASK_ITEM_CHECK5:
 		case IDC_TASK_ITEM_CHECK6:
 		{
@@ -1874,7 +1886,21 @@ void COteCS::set_panel_tip_txt() {
 		wstr = L"6:-";
 		SetWindowText(GetDlgItem(inf.hwnd_opepane, IDC_STATIC_ITEM8), wstr.c_str());
 	}break;
-	case IDC_TASK_FUNC_RADIO1:
+	case IDC_TASK_FUNC_RADIO1: {
+		wstr = L"1:Y80 BIT";
+		SetWindowText(GetDlgItem(inf.hwnd_opepane, IDC_STATIC_ITEM3), wstr.c_str());
+		wstr = L"2:Vcnt";
+		SetWindowText(GetDlgItem(inf.hwnd_opepane, IDC_STATIC_ITEM4), wstr.c_str());
+		wstr = L"3:-";
+		SetWindowText(GetDlgItem(inf.hwnd_opepane, IDC_STATIC_ITEM5), wstr.c_str());
+		wstr = L"4:-";
+		SetWindowText(GetDlgItem(inf.hwnd_opepane, IDC_STATIC_ITEM6), wstr.c_str());
+		wstr = L"5:-";
+		SetWindowText(GetDlgItem(inf.hwnd_opepane, IDC_STATIC_ITEM7), wstr.c_str());
+		wstr = L"6:-";
+		SetWindowText(GetDlgItem(inf.hwnd_opepane, IDC_STATIC_ITEM8), wstr.c_str());
+	}break;
+
 	case IDC_TASK_FUNC_RADIO2: 
 	case IDC_TASK_FUNC_RADIO3:
 	case IDC_TASK_FUNC_RADIO5:
@@ -1924,7 +1950,7 @@ void COteCS::set_item_chk_txt() {
 		SetDlgItemText(inf.hwnd_opepane, IDC_TASK_ITEM_CHECK1, L"Y80 OUT");
 		SetDlgItemText(inf.hwnd_opepane, IDC_TASK_ITEM_CHECK2, L"V遅延");
 		SetDlgItemText(inf.hwnd_opepane, IDC_TASK_ITEM_CHECK3, L"卓ﾓｰﾄﾞ");
-		SetDlgItemText(inf.hwnd_opepane, IDC_TASK_ITEM_CHECK4, L"-");
+		SetDlgItemText(inf.hwnd_opepane, IDC_TASK_ITEM_CHECK4, L"VCntSet");
 		SetDlgItemText(inf.hwnd_opepane, IDC_TASK_ITEM_CHECK5, L"-");
 		SetDlgItemText(inf.hwnd_opepane, IDC_TASK_ITEM_CHECK6, L"-");
 	}break;

@@ -166,6 +166,13 @@ static ST_OBJ_PROPERTY sub_set_props_hhgq18[N_SUB_PNL_OBJ] = {
 	{ID_SUB_PNL_COM_OBJ_DEFF_SEQ_NO	,Point(225,210)	,Size(50,30)	,L"-"	},
 
 	{ID_SUB_PNL_COM_OBJ_V_DELAY		,Point(45,270)	,Size(50,30)	,L"-"	},
+
+	//Cameraウィンドウ
+	{ID_SUB_PNL_CAM_OBJ_CAMERA_BK	,Point(0,0)		,Size(640,500)	,L"CamBk" },
+	{ID_SUB_PNL_CAM_OBJ_STR_MHL		,Point(20,0)	,Size(150,40)	,L"ロープ長" },
+	{ID_SUB_PNL_CAM_OBJ_STR_TX		,Point(170,0)	,Size(150,40)	,L"TX" },
+	{ID_SUB_PNL_CAM_OBJ_STR_TY		,Point(320,0)	,Size(150,40)	,L"TY" },
+	{ID_SUB_PNL_CAM_OBJ_STR_KIDO	,Point(470,0)	,Size(150,40)	,L"輝度" },
 };
 static ST_OBJ_PROPERTY gwin_set_props_hhgq18[N_GWIN_OBJ] = {
 	//グラフィックMAINウィンドウ

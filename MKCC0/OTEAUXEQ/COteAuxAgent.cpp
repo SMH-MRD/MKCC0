@@ -164,8 +164,13 @@ int COteAuxAgent::parse() {           //メイン処理
 			pAuxAgInf->v_delay_sec = 0.0;
 		}
 		else if (pAuxAgInf->v_delay_chk_status & OTEAUXAG_CODE_V_DELAY_STANDBY) {
+			
+			//インターバルカウント処理
+			if(pAuxAgInf->v_delay_chk_interval_cnt > 0) {	//インターバル待機
+				pAuxAgInf->v_delay_chk_interval_cnt--;
+			}
 			//計測トリガ処理
-			if (pPolObj->GetCraneDeviceStatus(&(pAuxPolInf->st_img_proc)) == L_ON) {
+			else if (pPolObj->GetCraneDeviceStatus(&(pAuxPolInf->st_img_proc)) == L_ON) {
 				pAuxAgInf->v_delay_chk_status |= OTEAUXAG_CODE_V_DELAY_TRIG_OFF_CHK;
 				pAuxAgInf->v_delay_chk_status &= ~OTEAUXAG_CODE_V_DELAY_TRIG_ON_CHK;
 
@@ -183,7 +188,9 @@ int COteAuxAgent::parse() {           //メイン処理
 				pAuxAgInf->req_command_to_crane = OTEAUXAG_COM_CRANE_DEVICE_ACTIVE;		//クレーン装置にONコマンド送信
 				QueryPerformanceCounter(&pAuxAgInf->start_count);//計測開始カウンタ値取得
 			}
-			else;
+			else {
+				pAuxAgInf->v_delay_chk_interval_cnt = 0;
+			}
 		}
 		else if (pAuxAgInf->v_delay_chk_status & OTEAUXAG_CODE_V_DELAY_TRIG_ON_CHK) {
 			QueryPerformanceCounter(&pAuxAgInf->end_count);//計測完了カウンタ値取得
@@ -226,6 +233,7 @@ int COteAuxAgent::parse() {           //メイン処理
 			QueryPerformanceCounter(&pAuxAgInf->end_count);//計測完了カウンタ値取得
 			pAuxAgInf->v_delay_sec = (double)(pAuxAgInf->end_count.QuadPart - pAuxAgInf->start_count.QuadPart) / (double)pAuxAgInf->frequency.QuadPart;
 			pAuxAgInf->v_delay_chk_status |= OTEAUXAG_CODE_V_DELAY_STANDBY;
+			pAuxAgInf->v_delay_chk_interval_cnt = pAuxEnvInf->video_delay_chk_interval_count;//インターバルカウントセット
 			pAuxAgInf->v_delay_chk_status &= ~OTEAUXAG_CODE_V_DELAY_CHK_TMOV;
 
 		}

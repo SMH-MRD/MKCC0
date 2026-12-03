@@ -95,10 +95,10 @@ public:
 	HBITMAP hBmp_bk;		//背景用ビットマップ
 	HBITMAP hBmp_inf;		//情報表示用ビットマップ
 
-	Bitmap* pbmp0;			//背景用ビットマップ
-	Bitmap* pbmp_img;		//背景用ビットマップ
+	Bitmap* pbmp0;			//ベースビットマップ
+	Bitmap* pbmp_img;		//イメージ素材用ビットマップ
 	Bitmap* pbmp_bk;		//背景用ビットマップ
-	Bitmap* pbmp_inf;		//背景用ビットマップ
+	Bitmap* pbmp_inf;		//情報表示用ビットマップ
 
 	HDC hdc;				//パネルへ書き込み用DC
 	HDC hdc_img;			//イメージ素材用DC
@@ -322,6 +322,9 @@ public:
 #define ID_SUB_PNL_CAM_OBJ_STR_TX				60370
 #define ID_SUB_PNL_CAM_OBJ_STR_TY				60371
 #define ID_SUB_PNL_CAM_OBJ_STR_KIDO				60372
+#define ID_SUB_PNL_CAM_OBJ_RDO_SWAY				60373//表示選択ラジオボタン　振れセンサ
+#define ID_SUB_PNL_CAM_OBJ_RDO_VDLY				60374//表示選択ラジオボタン　映像遅延測定
+
 
 class CSubPanelObj :public CPanelObjBase
 {

@@ -167,8 +167,9 @@ typedef struct _ST_OTE_AUX_ENV_INF {
 	INT32 video_delay_chk_func_suspend = L_OFF;		//ビデオ遅延チェック機能保留フラグ
 	INT32 video_delay_chk_device_forth_on = L_OFF;	//ビデオ遅延チェック用デバイス強制ONフラグ
 	INT32 video_delay_chk_auto_prm_set_req = L_OFF;	//ビデオ遅延チェック用自動パラメータ設定要求フラグ
-	INT32 video_delay_chk_prm_save_req = L_OFF;	//ビデオ遅延チェック用パラメータ保存要求フラグ
-	INT32 video_delay_ms = 10000;				//ビデオ遅延計測値
+	INT32 video_delay_chk_prm_save_req = L_OFF;		//ビデオ遅延チェック用パラメータ保存要求フラグ
+	INT32 video_delay_ms = 10000;					//ビデオ遅延計測値
+	INT32 video_delay_chk_interval_count = 0;		//ビデオ遅延チェックインターバルカウント
 	DWORD helthy_cnt;
 	int app_mode = BC_ID_MODE0;
 
@@ -214,6 +215,7 @@ typedef struct _ST_OTE_AUX_AGENT_INF {				//MCprotocolの送受信バッファ
 	INT32 v_delay_chk_status	= OTEAUXAG_CODE_V_DELAY_DEACTIVE;
 	INT32 v_delay_tmov_cnt = 0;
 	INT32 v_delay_chk_fin_cnt = 0;
+	INT32 v_delay_chk_interval_cnt = 0;
 	double v_delay_sec = 10.0;						//映像遅延計測値
 	INT32 v_delay_chk_period_ms = 1000;				//映像遅延計測の周期
 	LARGE_INTEGER start_count, end_count;			//システムカウント
@@ -303,5 +305,5 @@ typedef struct _ST_AUXPOL_IMG_PROC {
 
 typedef struct _ST_OTE_AUX_POL_INF {
 	ST_AUXPOL_IMG_PROC st_img_proc;
-
+	Gdiplus::RectF tg_roif = { 0.0,0.0,0.0,0.0 };	//映像遅延チェック用ROI正規化矩形
 }ST_OTE_AUX_POL_INF, * LPST_OTE_AUX_POL_INF;

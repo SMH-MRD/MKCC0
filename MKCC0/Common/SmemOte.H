@@ -155,6 +155,7 @@ typedef struct _ST_OTE_CS_INF {
 	INT16 rpc_flt_count;							//操作卓故障検出バッファカウント
 	INT16 rpc_IL_count;								//操作卓インターロック検出バッファカウント
 	double video_delay_sec;							//映像遅延時間
+	INT32 video_delay_interval_count = 0;			//映像遅延チェックインターバルカウント
 
 	INT32 video_delay_chk_req = L_OFF;				//映像遅延チェック要求状態
 	INT32 video_delay_chk_ctrl = L_OFF;				//映像遅延チェック制御要求状態
@@ -163,6 +164,7 @@ typedef struct _ST_OTE_CS_INF {
 	INT32 video_delay_auto_prm_pb = L_OFF;			//映像遅延チェック自動パラメータ要求PB状態
 	INT32 video_delay_prm_save_pb = L_OFF;			//映像遅延チェックパラメータセーブ要求PB状態
 	INT32 video_delay_prm_load_pb = L_OFF;			//映像遅延チェックパラメータLOAD要求PB状態
+
 
 }ST_OTE_CS_INF, * LPST_OTE_CS_INF;
 #pragma endregion 操作卓PLCとの通信他
@@ -175,7 +177,7 @@ typedef struct _ST_OTE_CS_INF {
 #define CODE_OTE_PC_COM_STAT_SOCK_OK	1	//ソケット初期化OK　通信無し
 #define CODE_OTE_PC_COM_STAT_LINK_OK	2	//通信中
 
-#define PRM_OTE_PC_COM_TMOV_CNT			20	//通信チェックカウント
+#define PRM_OTE_PC_COM_TMOV_CNT			30	//通信チェックカウント
 
 #define OTE_AGENT_MODE_OTE_PORT_LOCAL		0	//有線LAN接続モード(PORT0）
 #define OTE_AGENT_MODE_OTE_PORT_WIFI		1	//端末種別：遠隔操作室端末（有線LAN）

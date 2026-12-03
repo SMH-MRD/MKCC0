@@ -93,7 +93,6 @@ CMainPanelWindow::CMainPanelWindow(HINSTANCE hInstance, HWND hParent, int _crane
 	CSubPanelWindow::set_up(pUi, pCsInf, pCcIf, pOteEnvInf, pOteAuxAgInf, pOteAuxPolInf,crane_id);
 	CGraphicWindow::set_up(pUi, pCsInf, pCcIf, pOteEnvInf, crane_id);
 	
-
 	ATOM fb = RegisterClassExW(&wcex);
 	hPnlWnd = CreateWindowW(pClassName, TEXT("Operation Panel"), WS_OVERLAPPEDWINDOW,
 		MAIN_PNL_WND_X, MAIN_PNL_WND_Y, MAIN_PNL_WND_W, MAIN_PNL_WND_H,
@@ -1232,6 +1231,9 @@ void CSubPanelWindow::OnPaintFlt(HDC hdc, HWND hwnd) {
 
 static bool is_cam_bk_update_required;
 static int  cam_bk_hold = 0;
+static int  disp_cam_selected = SUB_PNL_CAM_VIEW_SWAY;
+static int idbg = 0;
+static RECT cam_rect = { 0, 0, 600, 480 };
 
 void CSubPanelWindow::OnPaintCam(HDC hdc, HWND hwnd) {
 	int width = SUB_PNL_WND_W;
@@ -1239,21 +1241,71 @@ void CSubPanelWindow::OnPaintCam(HDC hdc, HWND hwnd) {
 
 	Rect destRect(0, 0, SUB_PNL_WND_W, SUB_PNL_WND_H);
 	// 1. 背景画像の描画(pbmp_bkに描画）
-	pPanelBase->psubobjs->img_camera_bk->update();
+	pPanelBase->psubobjs->pgraphic_bk->Clear(Color::Black);
+	//pPanelBase->psubobjs->img_camera_bk->update();
+
+	// 2. オブジェクトの描画(pbmp_bkに描画）
+	pPanelBase->psubobjs->pgraphic_img->Clear(Color::Transparent);
+	if (disp_cam_selected == SUB_PNL_CAM_VIEW_SWAY) {
+
+		INT swy_x = (INT)(pCcIf->st_msg_pc_u_rcv.body.st.sway_body.sway_data[ID_X].p);
+		INT swy_y = (INT)(pCcIf->st_msg_pc_u_rcv.body.st.sway_body.sway_data[ID_Y].p);
+		swy_x /= PRM_SUB_PANEL_CAM_RETIO; swy_x += (SUB_PNL_CAM_VIEW_X);//サブパネルウィンドウ上のX座標
+		swy_y /= PRM_SUB_PANEL_CAM_RETIO; swy_y += SUB_PNL_CAM_VIEW_Y;//サブパネルウィンドウ上のY座標
+
+		//idbg++; if (idbg > 600)idbg = 0;
+		Gdiplus::Rect rc(swy_x - PRM_SUB_PANEL_CAM_LED_R, swy_y - PRM_SUB_PANEL_CAM_LED_R, PRM_SUB_PANEL_CAM_LED_D, PRM_SUB_PANEL_CAM_LED_D);
+		pPanelBase->psubobjs->pgraphic_img->FillEllipse(CPanelBase::pdrawing_items->pbrush[ID_PANEL_COLOR_MAZENDA], rc);
+	}
+	else {
+		Rect rc_vdly((INT)(0.98 * SUB_PNL_WND_W), (INT)(0.0 * SUB_PNL_WND_H), (INT)(0.03 * SUB_PNL_WND_W), (INT)(0.03 * SUB_PNL_WND_H));
+		if (pOteAuxPolInf->tg_roif.Width != 0.0) {
+			rc_vdly.X		= (INT)(pOteAuxPolInf->tg_roif.X * SUB_PNL_WND_W);
+			rc_vdly.Y		= (INT)(pOteAuxPolInf->tg_roif.Y * SUB_PNL_WND_H);
+			rc_vdly.Width	= (INT)(pOteAuxPolInf->tg_roif.Width * SUB_PNL_WND_W);
+			rc_vdly.Height	= (INT)(pOteAuxPolInf->tg_roif.Height * SUB_PNL_WND_H);
+		}
+
+		if (pCcIf->st_msg_pc_u_rcv.body.st.lamp[OTE_PNL_CTRLS::v_delay_device].code)	//ビデオ遅延装置指令出力がONなら赤枠表示
+			pPanelBase->psubobjs->pgraphic_img->FillEllipse(CPanelBase::pdrawing_items->pbrush[ID_PANEL_COLOR_RED], rc_vdly);
+		else
+			pPanelBase->psubobjs->pgraphic_img->DrawEllipse(CPanelBase::pdrawing_items->ppen[ID_PANEL_COLOR_RED], rc_vdly);
+
+		if (pOteAuxPolInf->st_img_proc.is_target_detected)	//ターゲット検出中ならマゼンダ枠表示	
+			pPanelBase->psubobjs->pgraphic_img->DrawEllipse(CPanelBase::pdrawing_items->ppen[ID_PANEL_COLOR_YELLOW], rc_vdly);
+	}
 
 	// 3. Info画像の描画(pbmp_inf） 
 	wostringstream wo;
-	wo.str(L""); wo << L"mhl： " << std::fixed << std::setprecision(1) << pCcIf->st_msg_pc_u_rcv.body.st.st_load_stat[0].l << L"m";
-	pPanelBase->psubobjs->str_rope_l->update(wo.str().c_str());	// 主巻ロープ長書き込み
+	if (disp_cam_selected == SUB_PNL_CAM_VIEW_SWAY) {
 
-	wo.str(L""); wo << L"Tx： " << std::fixed << std::setprecision(3) << pCcIf->st_msg_pc_u_rcv.body.st.sway_body.sway_data[0].T << L"s";
-	pPanelBase->psubobjs->str_T_mhx->update(wo.str().c_str());	// 計測振れ周期x軸書き込み
+		pPanelBase->psubobjs->pgraphic_inf->Clear(Color::Transparent);
 
-	wo.str(L""); wo << L"Ty： " << std::fixed << std::setprecision(3) << pCcIf->st_msg_pc_u_rcv.body.st.sway_body.sway_data[1].T << L"s";
-	pPanelBase->psubobjs->str_T_mhy->update(wo.str().c_str());	// 計測振れ周期x軸書き込み
+		wo.str(L""); wo << L"mhl： " << std::fixed << std::setprecision(1) << pCcIf->st_msg_pc_u_rcv.body.st.st_load_stat[0].l << L"m";
+		pPanelBase->psubobjs->str_rope_l->update(wo.str().c_str());	// 主巻ロープ長書き込み
 
-	wo.str(L""); wo << L"輝度： " << std::fixed << std::setprecision(1) << pCcIf->st_msg_pc_u_rcv.body.st.sway_body.tg_data[0].value;
-	pPanelBase->psubobjs->str_swy_kido->update(wo.str().c_str());	// 振れ周期書き込み
+		wo.str(L""); wo << L"Tx： " << std::fixed << std::setprecision(3) << pCcIf->st_msg_pc_u_rcv.body.st.sway_body.sway_data[0].T << L"s";
+		pPanelBase->psubobjs->str_T_mhx->update(wo.str().c_str());	// 計測振れ周期x軸書き込み
+
+		wo.str(L""); wo << L"Ty： " << std::fixed << std::setprecision(3) << pCcIf->st_msg_pc_u_rcv.body.st.sway_body.sway_data[1].T << L"s";
+		pPanelBase->psubobjs->str_T_mhy->update(wo.str().c_str());	// 計測振れ周期x軸書き込み
+
+		wo.str(L""); wo << L"輝度： " << std::fixed << std::setprecision(1) << pCcIf->st_msg_pc_u_rcv.body.st.sway_body.tg_data[0].value;
+		pPanelBase->psubobjs->str_swy_kido->update(wo.str().c_str());	// 振れ周期書き込み
+	}
+	else {
+		wo.str(L""); wo << L"Delay:" << pOteAuxAgInf->v_delay_sec;
+		pPanelBase->psubobjs->str_rope_l->update(wo.str().c_str());	// 主巻ロープ長書き込み
+
+		wo.str(L""); wo << L"APrm" << pOteAuxPolInf->st_img_proc.video_delay_auto_prm_status_wch;;
+		pPanelBase->psubobjs->str_T_mhx->update(wo.str().c_str());	// 計測振れ周期x軸書き込み
+
+		wo.str(L""); wo << L"";
+		pPanelBase->psubobjs->str_T_mhy->update(wo.str().c_str());	// 計測振れ周期x軸書き込み
+
+		wo.str(L""); wo << L"";
+		pPanelBase->psubobjs->str_swy_kido->update(wo.str().c_str());	// 振れ周期書き込み
+	}
 
 	// バックバッファに画像集約
 	//
@@ -1275,7 +1327,7 @@ void CSubPanelWindow::OnPaintCam(HDC hdc, HWND hwnd) {
 	);
 
 	// 集約バックバッファの内容を一度に画面に転送
-	pPanelBase->psubobjs->pgraphic->DrawImage(pPanelBase->psubobjs->pbmp_bk, 0, 0);
+	pPanelBase->psubobjs->pgraphic->DrawImage(pPanelBase->psubobjs->pbmp_bk, 0, 30);
 	return;
 }
 
@@ -2473,8 +2525,6 @@ LRESULT CALLBACK CSubPanelWindow::WndProcCom(HWND hwnd, UINT uMsg, WPARAM wParam
     return DefWindowProc(hwnd, uMsg, wParam, lParam);
 }
 
-static int idbg = 0;
-static RECT cam_rect = { 0, 0, 600, 480 };
 
 LRESULT CALLBACK CSubPanelWindow::WndProcCam(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
 	switch (uMsg) {
@@ -2507,19 +2557,22 @@ LRESULT CALLBACK CSubPanelWindow::WndProcCam(HWND hwnd, UINT uMsg, WPARAM wParam
 		SetTimer(hwnd, ID_SUB_PANEL_TIMER, ID_SUB_PANEL_TIMER_MS100, NULL);
 
 		//ウィンドウにコントロール追加
-		//PB 
-		//CPbCtrl* ppb = pPanelBase->psubobjs->pb_disp_flt_plcmap;
-		//ppb->set_wnd(CreateWindowW(TEXT("BUTTON"), ppb->txt.c_str(), WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | BS_PUSHLIKE,
-		//	ppb->pt.X, ppb->pt.Y, ppb->sz.Width, ppb->sz.Height, hwnd, (HMENU)(ppb->id), hInst, NULL));
+		//RADIO BUTTON
+		HWND hwnd_radio_sway = CreateWindowW(TEXT("BUTTON"), L"SWAY", WS_CHILD | WS_VISIBLE | BS_AUTORADIOBUTTON | BS_MULTILINE | WS_GROUP,
+		440, 10, 100, 20, hwnd, (HMENU)ID_SUB_PNL_CAM_OBJ_RDO_SWAY, hInst, NULL);
+
+		HWND hwnd_radio_vdly =	CreateWindowW(TEXT("BUTTON"), L"VDLY", WS_CHILD | WS_VISIBLE | BS_AUTORADIOBUTTON | BS_MULTILINE,
+		540, 10, 100, 20, hwnd, (HMENU)ID_SUB_PNL_CAM_OBJ_RDO_VDLY, hInst, NULL);
+	
 		//CB
-		//CCbCtrl* pcb = pPanelBase->psubobjs->cb_disp_history;
-		//pcb->set_wnd(CreateWindowW(TEXT("BUTTON"), pcb->txt.c_str(), WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX | BS_PUSHLIKE | BS_MULTILINE,
-		//	pcb->pt.X, pcb->pt.Y, pcb->sz.Width, pcb->sz.Height, hwnd, (HMENU)(pcb->id), hInst, NULL));
+		CCbCtrl* pcb = pPanelBase->psubobjs->cb_v_delay_chk_device;				//映像遅延検出デバイス強制ON　チェックボックス
+		pcb->set_wnd(CreateWindowW(TEXT("BUTTON"), pcb->txt.c_str(), WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX | BS_MULTILINE,
+			10, 10, pcb->sz.Width, 20, hwnd, (HMENU)(pcb->id), hInst, NULL));
 
-		//pcb = pPanelBase->psubobjs->cb_disp_flt_heavy1;
-		//pcb->set_wnd(CreateWindowW(TEXT("BUTTON"), pcb->txt.c_str(), WS_CHILD | WS_VISIBLE | BS_AUTOCHECKBOX | BS_PUSHLIKE | BS_MULTILINE,
-		//	pcb->pt.X, pcb->pt.Y, pcb->sz.Width, pcb->sz.Height, hwnd, (HMENU)(pcb->id), hInst, NULL));
-
+		//PB
+		CPbCtrl* ppb = pPanelBase->psubobjs->pb_v_delay_chk_prm_auto_set;		//映像遅延検出パラメータ自動設定ボタン
+		ppb->set_wnd(CreateWindowW(TEXT("BUTTON"), ppb->txt.c_str(), WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | BS_PUSHLIKE,
+			120, 10, 80, 20, hwnd, (HMENU)(ppb->id), hInst, NULL));
 
 		//背景
 		//Switch Image Windowハンドルセット（パネルウィンドウ）
@@ -2531,8 +2584,16 @@ LRESULT CALLBACK CSubPanelWindow::WndProcCam(HWND hwnd, UINT uMsg, WPARAM wParam
 		flt_bk_hold = 0;				 //背景色初期値0
 
 		//初期値セット
-		//SendMessage(pPanelBase->psubobjs->cb_disp_history->hWnd, BM_SETCHECK, BST_UNCHECKED, 0);
-		//SendMessage(pPanelBase->psubobjs->cb_disp_flt_heavy1->hWnd, BM_SETCHECK, BST_CHECKED, 0);
+		switch (crane_id) {
+		case CRANE_ID_H6R602: {
+			disp_cam_selected = SUB_PNL_CAM_VIEW_SWAY;
+			SendMessage(hwnd_radio_sway, BM_SETCHECK, BST_CHECKED, 0);
+		}break;
+		default: {
+			disp_cam_selected = SUB_PNL_CAM_VIEW_VDLY;
+			SendMessage(hwnd_radio_vdly, BM_SETCHECK, BST_CHECKED, 0);
+		}break;
+		}
 
 	}break;
 
@@ -2552,24 +2613,12 @@ LRESULT CALLBACK CSubPanelWindow::WndProcCam(HWND hwnd, UINT uMsg, WPARAM wParam
 	}break;
 
 	case WM_TIMER: {
+		//PBの状態更新（カウントダウン）
+		pPanelBase->psubobjs->pb_v_delay_chk_prm_auto_set->update(false);
+		pPanelBase->psubobjs->pb_v_delay_chk_prm_load->update(false);
+		pPanelBase->psubobjs->pb_v_delay_chk_prm_save->update(false);
 
-		pPanelBase->psubobjs->pgraphic_img->Clear(Color::Transparent);
-
-		//INT swy_x = (INT)(pCcIf->st_msg_pc_u_rcv.body.st.sway_body.sway_data[ID_X].p + pCcIf->st_msg_pc_u_rcv.body.st.sway_body.sway_data[ID_X].p0);
-		//INT swy_y = (INT)(pCcIf->st_msg_pc_u_rcv.body.st.sway_body.sway_data[ID_Y].p + pCcIf->st_msg_pc_u_rcv.body.st.sway_body.sway_data[ID_Y].p0);
-
-		INT swy_x = (INT)(pCcIf->st_msg_pc_u_rcv.body.st.sway_body.sway_data[ID_X].p);
-		INT swy_y = (INT)(pCcIf->st_msg_pc_u_rcv.body.st.sway_body.sway_data[ID_Y].p);
-		swy_x /= PRM_SUB_PANEL_CAM_RETIO; swy_x += SUB_PNL_CAM_VIEW_X;//サブパネルウィンドウ上のX座標
-		swy_y /= PRM_SUB_PANEL_CAM_RETIO; swy_y += SUB_PNL_CAM_VIEW_Y;//サブパネルウィンドウ上のY座標
-
-		idbg++; if (idbg > 600)idbg = 0;
-		Gdiplus::Rect rc(swy_x - PRM_SUB_PANEL_CAM_LED_R, swy_y - PRM_SUB_PANEL_CAM_LED_R, PRM_SUB_PANEL_CAM_LED_D, PRM_SUB_PANEL_CAM_LED_D);
-		pPanelBase->psubobjs->pgraphic_img->FillEllipse(CPanelBase::pdrawing_items->pbrush[ID_PANEL_COLOR_MAZENDA], rc);
 		InvalidateRect(hwnd, &cam_rect, FALSE);
-
-		cnt_disp_update_required++; //更新カウンタ
-
 	}break;
 	case WM_COMMAND: {
 		INT16 code = 0;
@@ -2577,6 +2626,27 @@ LRESULT CALLBACK CSubPanelWindow::WndProcCam(HWND hwnd, UINT uMsg, WPARAM wParam
 		// 選択されたメニューの解析:
 		switch (wmId)
 		{
+
+		case ID_SUB_PNL_CAM_OBJ_RDO_SWAY:
+			disp_cam_selected = SUB_PNL_CAM_VIEW_SWAY;
+			break;
+		case ID_SUB_PNL_CAM_OBJ_RDO_VDLY:
+			disp_cam_selected = SUB_PNL_CAM_VIEW_VDLY;
+			break;
+		case ID_SUB_PNL_SET_OBJ_CB_VDLY_DEVICE: {
+			//映像遅延検出デバイス選択チェックボックス
+			if (BST_CHECKED == SendMessage(pPanelBase->psubobjs->cb_v_delay_chk_device->hWnd, BM_GETCHECK, 0, 0)) {
+				//有効
+				pPanelBase->psubobjs->cb_v_delay_chk_device->set(true);
+			}
+			else {
+				//無効
+				pPanelBase->psubobjs->cb_v_delay_chk_device->set(false);
+			}
+		}break;
+		case ID_SUB_PNL_SET_OBJ_PB_VDLY_AUTO_PRM: {
+			pPanelBase->psubobjs->pb_v_delay_chk_prm_auto_set->update(true);
+		}break;
 		default:
 			return DefWindowProc(hPnlWnd, uMsg, wParam, lParam);
 		}

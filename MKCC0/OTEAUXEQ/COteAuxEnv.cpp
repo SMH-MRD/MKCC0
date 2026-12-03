@@ -77,7 +77,7 @@ HRESULT COteAuxEnv::routine_work(void* pObj) {
 		else if (inf.mode_id == BC_ID_MODE2)	wos << L"App>>DEBUG2/ ";
 		else									wos << L"App>>??/ ";
 
-		wos << L"DELAY CHK>>"<<pAuxEnvInf->video_delay_chk_func_active;
+		wos << L"DELAY CHK>>"<<pAuxEnvInf->video_delay_chk_func_active << L" //CNT:" << pAuxEnvInf->video_delay_chk_interval_count;
 
 		msg2host(wos.str());
 	}
@@ -92,6 +92,8 @@ int COteAuxEnv::input() {
 		pAuxEnvInf->video_delay_chk_func_active = L_ON;
 	else
 		pAuxEnvInf->video_delay_chk_func_active = L_OFF;
+
+	pAuxEnvInf->video_delay_chk_interval_count = pCSInf->video_delay_interval_count;//映像遅延チェック インターバルカウント
 
 	//チェックデバイス強制ON
 	if (pCSInf->video_delay_chk_ctrl & OTE_CS_CODE_V_DELAY_COM_FORCED_ON)

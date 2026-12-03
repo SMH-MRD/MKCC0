@@ -614,6 +614,7 @@ HRESULT CSubPanelObj::setup_jc_obj(int _crane_id) {
 	{
 		img_cs_mode0 = new Image(L"../Img/HHGQ18/cs_mode0.png"); img_cs_mode1 = new Image(L"../Img/HHGQ18/cs_mode1.png"); img_cs_mode2 = new Image(L"../Img/HHGQ18/cs_mode2.png"); img_cs_mode3 = new Image(L"../Img/HHGQ18/cs_mode3.png");
 		img_flt_bk_gr = new Image(L"../Img/HHGQ18/bk_sub_gr.png"); img_flt_bk_rd = new Image(L"../Img/HHGQ18/bk_sub_rd.png"); img_flt_bk_yl = new Image(L"../Img/HHGQ18/bk_sub_yl.png"); img_flt_bk_bl = new Image(L"../Img/HHGQ18/bk_sub_bl.png");
+		img_cam_bk = new Image(L"../Img/HHGQ18/camera_bk.png");
 		for (int i = 0; i < N_SUB_PNL_OBJ; i++) sub_set_props[i] = sub_set_props_hhgq18[i];
 	}break;
 	case CRANE_ID_HHGH29:
@@ -621,6 +622,7 @@ HRESULT CSubPanelObj::setup_jc_obj(int _crane_id) {
 	{
 		img_cs_mode0 = new Image(L"../Img/HHGH29/cs_mode0.png"); img_cs_mode1 = new Image(L"../Img/HHGH29/cs_mode1.png"); img_cs_mode2 = new Image(L"../Img/HHGH29/cs_mode2.png"); img_cs_mode3 = new Image(L"../Img/HHGH29/cs_mode3.png");
 		img_flt_bk_gr = new Image(L"../Img/HHGH29/bk_sub_gr.png"); img_flt_bk_rd = new Image(L"../Img/HHGH29/bk_sub_rd.png"); img_flt_bk_yl = new Image(L"../Img/HHGH29/bk_sub_yl.png"); img_flt_bk_bl = new Image(L"../Img/HHGH29/bk_sub_bl.png");
+		img_cam_bk = new Image(L"../Img/HHGQ18/camera_bk.png");
 		for (int i = 0; i < N_SUB_PNL_OBJ; i++) sub_set_props[i] = sub_set_props_hhgh29[i];
 	}break;
 	};

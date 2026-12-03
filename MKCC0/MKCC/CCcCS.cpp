@@ -298,7 +298,6 @@ int CCcCS::input() {
 	else {
 		st_cs_work.cs_ctrl.auto_act_req &= ~CC_CS_DEVICE_INPUT_GPAD;
 	}
-
 	return S_OK;
 }
 
@@ -500,6 +499,9 @@ HRESULT CCcCS::set_ote_data_JC(int crane_id) {
 
 			//JOB状態
 			plamp_com[OTE_PNL_CTRLS::job_inf].code = pJobList->n_effective_job;
+
+			//その他
+			plamp_com[OTE_PNL_CTRLS::v_delay_device].code = p_ote_pnl_ctrl[OTE_PNL_CTRLS::v_delay_device];	//映像遅延検出ランプ指令
 		}
 
 		//##　故障情報セット

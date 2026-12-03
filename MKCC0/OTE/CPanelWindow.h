@@ -25,6 +25,9 @@
 #define PRM_SUB_PANEL_CAM_LED_R		5	//振れセンサターゲット位置表示サイズの半径
 #define PRM_SUB_PANEL_CAM_LED_D		10	//振れセンサターゲット位置表示サイズの直径
 
+#define SUB_PNL_CAM_VIEW_SWAY		0	//カメラサブウィンドウの表示　振れセンサ
+#define SUB_PNL_CAM_VIEW_VDLY		1	//カメラサブウィンドウの表示　映像遅延カメラ
+
 class CSubPanelWindow {
 
 public:
