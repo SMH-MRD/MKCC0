@@ -137,6 +137,7 @@
     <ClInclude Include="COteAuxPol.h" />
     <ClInclude Include="COteAuxScad.h" />
     <ClInclude Include="framework.h" />
+    <ClInclude Include="MifarePcsc.h" />
     <ClInclude Include="OTEAUXEQ.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="targetver.h" />

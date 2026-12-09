@@ -24,6 +24,9 @@
     <Filter Include="Domain\Helpers">
       <UniqueIdentifier>{da5cd955-a30e-4003-833b-98b652e3b9a6}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Domain\Entities">
+      <UniqueIdentifier>{812d4b0f-5009-4828-8172-21a2edd396da}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="framework.h">
@@ -52,6 +55,9 @@
     </ClInclude>
     <ClInclude Include="COteAuxScad.h">
       <Filter>Domain\Tasks</Filter>
+    </ClInclude>
+    <ClInclude Include="MifarePcsc.h">
+      <Filter>Domain\Entities</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
