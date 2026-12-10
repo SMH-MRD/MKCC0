@@ -18,6 +18,7 @@ extern CSharedMem* pOteUiObj;
 
 extern CSharedMem* pOteAuxAgObj;
 extern CSharedMem* pOteAuxPolObj;
+extern CSharedMem* pOteAuxCsObj;
 
 extern CCrane* pCrane;
 extern ST_DEVICE_CODE g_my_code;
@@ -41,6 +42,7 @@ static LPST_OTE_CS_INF	pOteCsInf;
 
 static LPST_OTE_AUX_AGENT_INF pOteAuxAgInf;
 static LPST_OTE_AUX_POL_INF pOteAuxPolInf;
+static LPST_OTE_AUX_CS_INF pOteAuxCsInf;
 
 static COteEnv* pEnvObj;
 
@@ -82,6 +84,7 @@ HRESULT COteScad::initialize(LPVOID lpParam) {
 
 	pOteAuxAgInf = (LPST_OTE_AUX_AGENT_INF)pOteAuxAgObj->get_pMap();
 	pOteAuxPolInf  = (LPST_OTE_AUX_POL_INF)pOteAuxPolObj->get_pMap();
+	pOteAuxCsInf = (LPST_OTE_AUX_CS_INF)pOteAuxCsObj->get_pMap();
 
 
 	if ((pOteCCIf == NULL) || (pOteCsInf == NULL) || (pOteUI == NULL) || (pOteEnvInf == NULL))
@@ -97,7 +100,7 @@ HRESULT COteScad::initialize(LPVOID lpParam) {
 
 	//### パネル関連セットアップ
 	CPanelBase::hr_init_setting = CPanelBase::setup_common_base(pOteUI);								//ベースクラス初期化
-	CMainPanelWindow::set_up(pOteUI, pOteCsInf, pOteCCIf, pOteEnvInf, pOteAuxAgInf, pOteAuxPolInf);		//メインパネルセットアップ
+	CMainPanelWindow::set_up(pOteUI, pOteCsInf, pOteCCIf, pOteEnvInf, pOteAuxAgInf, pOteAuxPolInf, pOteAuxCsInf);		//メインパネルセットアップ
 
 	//###  オペレーションパネル設定
 	//Function mode RADIO1

@@ -106,6 +106,7 @@ public:
 
 	static LPST_OTE_AUX_AGENT_INF	pOteAuxAgInf;
 	static LPST_OTE_AUX_POL_INF	pOteAuxPolInf;
+	static LPST_OTE_AUX_CS_INF	pOteAuxCsInf;
 
 	static CSubPanelWindow* pSubPanelWnd;
 	static CGraphicWindow* pGWnd;
@@ -117,7 +118,7 @@ public:
 	static LRESULT CALLBACK WndProcJC(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 	
 	static int close();
-	static void set_up(LPST_OTE_UI _pUi, LPST_OTE_CS_INF _pCsInf, LPST_OTE_CC_IF _pCcIf, LPST_OTE_ENV_INF pOteEnvInf, LPST_OTE_AUX_AGENT_INF pOteAuxAgInf, LPST_OTE_AUX_POL_INF	pOteAuxPolInf) ;
+	static void set_up(LPST_OTE_UI _pUi, LPST_OTE_CS_INF _pCsInf, LPST_OTE_CC_IF _pCcIf, LPST_OTE_ENV_INF pOteEnvInf, LPST_OTE_AUX_AGENT_INF pOteAuxAgInf, LPST_OTE_AUX_POL_INF	pOteAuxPolInf,LPST_OTE_AUX_CS_INF _pOteAuxCsInf) ;
 
 };
 

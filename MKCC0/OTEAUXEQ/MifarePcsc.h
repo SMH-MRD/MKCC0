@@ -12,8 +12,8 @@
 
 #pragma comment(lib, "winscard.lib")
 
-class MifarePcsc {
-private:
+class MifarePcsc {// MIFAREカードをPC/SC経由で操作するクラス
+public:
     SCARDCONTEXT hContext_ = 0;
     SCARDHANDLE hCard_ = 0;
     DWORD dwActiveProtocol_ = 0;
@@ -137,6 +137,34 @@ public:
             }
         }
     }
+    // カードがリーダーから離されるまで待機する（Ctrl+C等で中断された場合は false）
+    bool WaitForCardRemoved() {
+        if (readerName_.empty()) FindReader();
+
+        SCARD_READERSTATEW state{};
+        state.szReader = readerName_.c_str();
+        state.dwCurrentState = SCARD_STATE_UNAWARE;
+
+        // まず現在の状態を取得（タイムアウト0ですぐ返る）
+        LONG res = SCardGetStatusChangeW(hContext_, 0, &state, 1);
+        if (res == SCARD_E_CANCELLED) return false;
+        if (res != SCARD_S_SUCCESS) {
+            throw std::runtime_error("SCardGetStatusChangeW failed. Error: 0x" + ToHex(res));
+        }
+
+        // カードが存在するフラグ (SCARD_STATE_PRESENT) が消えるまで待機
+        while ((state.dwEventState & SCARD_STATE_PRESENT) != 0) {
+            state.dwCurrentState = state.dwEventState;
+            res = SCardGetStatusChangeW(hContext_, INFINITE, &state, 1);
+            if (res == SCARD_E_CANCELLED) {
+                return false; // Cancel() により待機が中断された
+            }
+            if (res != SCARD_S_SUCCESS) {
+                throw std::runtime_error("カード離脱待機中にエラーが発生しました。Error: 0x" + ToHex(res));
+            }
+        }
+        return true;
+    }
 
     // カードへ接続
     void Connect() {
@@ -207,9 +235,19 @@ public:
     }
 };
 
+// 現在日時文字列を取得 (Win32 API)
+std::wstring GetCurrentTimeString() {
+    SYSTEMTIME st{};
+    GetLocalTime(&st);
+    wchar_t buf[32];
+    swprintf_s(buf, L"%04d/%02d/%02d %02d:%02d:%02d",
+        st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+    return buf;
+}
+
 // 文字列変換ユーティリティ (std::wstring <-> UTF-8固定長バイト配列)
 namespace CardStringUtil {
-    inline std::vector<BYTE> ToFixedUtf8Bytes(const std::wstring& wstr, size_t maxBytes) {
+	inline std::vector<BYTE> ToFixedUtf8Bytes(const std::wstring& wstr, size_t maxBytes) {//wstringをUTF-8に変換し、最大バイト数に収まるように固定長バイト配列を返す
         if (wstr.empty()) {
             return std::vector<BYTE>(maxBytes, 0x00);
         }

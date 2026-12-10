@@ -2,7 +2,8 @@
 #include "resource.h"
 #include "framework.h"
 #include "AUXEQ_DEF.H"
-#include "SmemAux.H"
+#include <locale>
+#include "..\OTEAUXEQ\MifarePcsc.h"
 
 ST_CS_MON1 COteAuxCS::st_mon1;
 ST_CS_MON2 COteAuxCS::st_mon2;
@@ -12,11 +13,20 @@ static CSharedMem* pEnvInfObj;
 static CSharedMem* pAgentInfObj;
 static CSharedMem* pCsInfObj;
 
-static LPST_AUX_ENV_INF		pEnvInf;
-static LPST_AUX_CS_INF		pCsInf;
-static LPST_AUX_AGENT_INF	pAgentInf;
+static LPST_OTE_AUX_ENV_INF		pEnvInf;
+static LPST_OTE_AUX_CS_INF		pCsInf;
+static LPST_OTE_AUX_AGENT_INF	pAgentInf;
 
 static LONG rcv_count_u = 0, snd_count_u = 0;
+
+// MIFARE セクタ1のブロック構成
+constexpr BYTE BLOCK_EMP_ID = 4;      // 16バイト
+constexpr BYTE BLOCK_DEPT_1 = 5;      // 16バイト (所属前半)
+constexpr BYTE BLOCK_DEPT_2 = 6;      // 16バイト (所属後半)
+
+// MIFARE デフォルトキーでセクタ1を認証
+MifarePcsc reader;
+const std::vector<BYTE> defaultKey = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
 
 /****************************************************************************/
 /*   デフォルト関数											                    */
@@ -39,22 +49,22 @@ HRESULT COteAuxCS::initialize(LPVOID lpParam) {
 	HRESULT hr = S_OK;
 	//### 出力用共有メモリ取得
 	out_size = sizeof(ST_AUX_CS_INF);
-	if (OK_SHMEM != pCsInfObj->create_smem(SMEM_OTE_AUX_CS_INF_NAME, sizeof(ST_AUX_CS_INF), MUTEX_OTE_AUX_CS_INF_NAME)) {
+	if (OK_SHMEM != pCsInfObj->create_smem(SMEM_OTE_AUX_CS_INF_NAME, sizeof(ST_OTE_AUX_CS_INF), MUTEX_OTE_AUX_CS_INF_NAME)) {
 		return(FALSE);
 	}
 	set_outbuf(pCsInfObj->get_pMap());
 
 	//### 入力用共有メモリ取得
-	if (OK_SHMEM != pEnvInfObj->create_smem(SMEM_OTE_AUX_ENV_INF_NAME, sizeof(ST_AUX_ENV_INF), MUTEX_OTE_AUX_ENV_INF_NAME)) {
+	if (OK_SHMEM != pEnvInfObj->create_smem(SMEM_OTE_AUX_ENV_INF_NAME, sizeof(ST_OTE_AUX_ENV_INF), MUTEX_OTE_AUX_ENV_INF_NAME)) {
 		return(FALSE);
 	}
-	if (OK_SHMEM != pAgentInfObj->create_smem(SMEM_OTE_AUX_AGENT_INF_NAME, sizeof(ST_AUX_AGENT_INF), MUTEX_OTE_AUX_AGENT_INF_NAME)) {
+	if (OK_SHMEM != pAgentInfObj->create_smem(SMEM_OTE_AUX_AGENT_INF_NAME, sizeof(ST_OTE_AUX_AGENT_INF), MUTEX_OTE_AUX_AGENT_INF_NAME)) {
 		return(FALSE);
 	}
 
-	pEnvInf		= (LPST_AUX_ENV_INF)(pEnvInfObj->get_pMap());
-	pAgentInf	= (LPST_AUX_AGENT_INF)(pAgentInfObj->get_pMap());
-	pCsInf		= (LPST_AUX_CS_INF)pCsInfObj->get_pMap();
+	pEnvInf		= (LPST_OTE_AUX_ENV_INF)(pEnvInfObj->get_pMap());
+	pAgentInf	= (LPST_OTE_AUX_AGENT_INF)(pAgentInfObj->get_pMap());
+	pCsInf		= (LPST_OTE_AUX_CS_INF)pCsInfObj->get_pMap();
 
 	if ((pEnvInf == NULL) || (pAgentInf == NULL) || (pCsInf == NULL))
 		hr = S_FALSE;
@@ -63,6 +73,9 @@ HRESULT COteAuxCS::initialize(LPVOID lpParam) {
 		wos.str(L""); wos << L"Initialize : SMEM NG"; msg2listview(wos.str());
 		return hr;
 	};
+
+	//### MIFAREリーダー初期化
+	readerName = reader.FindReader();
 
 	//### IFウィンドウOPEN
 	WPARAM wp = MAKELONG(inf.index, WM_USER_WPH_OPEN_IF_WND);//HWORD:コマンドコード, LWORD:タスクインデックス
@@ -76,31 +89,6 @@ HRESULT COteAuxCS::initialize(LPVOID lpParam) {
 		return S_FALSE;
 	}
 
-#if 0
-	//### 通信ソケット生成/初期化
-	//##WSA初期化
-	wos.str(L"");
-	if (pUSockAuxCs->Initialize() != S_OK) { wos << L"Err(IniWSA):" << pUSockAuxCs->err_msg.str(); err |= SOCK_NG_UNICAST;   hr = S_FALSE; }
-
-	if (hr == S_FALSE)msg2listview(wos.str()); wos.str(L"");
-
-	//##ソケットソケット生成・設定
-	//##ユニキャスト
-	if (pUSockAuxCs->init_sock(st_mon2.hwnd_mon, pUSockAuxCs->addr_in_rcv) != S_OK) {//init_sock():bind()→非同期化まで実施
-		wos << L"CS U SockErr:" << pUSockAuxCs->err_msg.str(); err |= SOCK_NG_UNICAST; hr = S_FALSE;
-	}
-	else wos << L"CS U Socket init OK"; msg2listview(wos.str()); wos.str(L"");
-
-	//送信メッセージヘッダ設定（送信元受信アドレス：受信先の折り返し用）
-	pCsInf->st_msg_u_snd.head.sockaddr = pUSockAuxCs->addr_in_rcv;
-
-	if (hr == S_FALSE) {
-		pUSockAuxCs->Close();				//ソケットクローズ
-		close_monitor_wnd(BC_ID_MON2);		//通信モニタクローズ
-		wos.str(L""); wos << L"Initialize : SOCKET NG"; msg2listview(wos.str());
-		return hr;
-	};
-#endif
 	//###  オペレーションパネル設定
 	//Function mode RADIO1
 	inf.panel_func_id = IDC_TASK_FUNC_RADIO1;
@@ -131,6 +119,11 @@ HRESULT COteAuxCS::routine_work(void* pObj) {
 }
 
 int COteAuxCS::input() {
+
+	//ICカード情報の取得は1秒ごとに行う
+	if (inf.cnt_unit_ms % 1000 == 0)
+		read_ote_if_blk(&pCsInf->un_pcsc_inf.ote_ic_inf);
+
 	return S_OK;
 }
 
@@ -143,7 +136,104 @@ int COteAuxCS::output() {          //出力処理
 	return S_OK;
 }
 
+wostringstream wos_sc_inf;
+
+int COteAuxCS::read_ote_if_blk(LPST_OTE_UIF_BLK pdst) {
+	//pdst->uid = 1000;
+	//wstring wstr = L"メカトロ 次郎";
+	//wcsncpy_s(pdst->name, _countof(pdst->name), wstr.c_str(), _TRUNCATE);
+
+	std::locale::global(std::locale(""));
+
+	// MIFAREリーダーが接続されていない場合は、再度リーダーを検索
+	if (readerName.empty()) {
+		readerName = reader.FindReader();
+		wstring wstr = L"No IC READER";
+		wcsncpy_s(pdst->name, _countof(pdst->name), wstr.c_str(), _TRUNCATE);
+		return -1;
+	}
+
+
+	// カードが置かれるまで待機して接続
+	SCARD_READERSTATEW state{};
+	state.szReader = readerName.c_str();
+	state.dwCurrentState = SCARD_STATE_UNAWARE;
+
+	// 1. 現在の状態を取得
+	LONG res = SCardGetStatusChangeW(reader.hContext_, 0, &state, 1);
+	if (res != SCARD_S_SUCCESS) {
+		std::wstring wstr = L"ICカード異常";
+		wcsncpy_s(pdst->name, _countof(pdst->name), wstr.c_str(), _TRUNCATE);
+		return -1;
+	}
+	else {
+		if ((state.dwEventState & SCARD_STATE_PRESENT) == 0) {// カードが置かれていない場合は、カードが置かれるまで待機
+			std::wstring wstr = L"ICカード待機中";
+			for (int i = 0; i < 6; i++) {
+				pdst->uid[i] = 0; //UIDコピー
+			}
+			pdst->ope_enable = 0;		//運転有効フラグ
+			pdst->mainte_enable = 0;	//メンテナンス有効フラグ
+			pdst->opt_enable = 0;		//オプション有効フラグ
+			wcsncpy_s(pdst->name, _countof(pdst->name), wstr.c_str(), _TRUNCATE);
+			return 1;
+		}
+	}
+	try {
+		// 2. 読み取り処理
+		reader.Connect();
+		auto uid = reader.GetUid();
+		reader.LoadKey(defaultKey, 0x00);
+		reader.AuthenticateBlock(BLOCK_EMP_ID, 0x60, 0x00);
+
+		//ID読み取り
+		auto idBytes = reader.ReadBlock(BLOCK_EMP_ID);
+		
+		pdst->ic_type = idBytes[0]; //ICカード種別
+		pdst->ope_enable = idBytes[1];		//運転有効フラグ
+		pdst->mainte_enable = idBytes[2];	//メンテナンス有効フラグ
+		pdst->opt_enable = idBytes[3];		//オプション有効フラグ
+
+		for(int i = 0; i < 6; i++) {
+			pdst->uid[i] = idBytes[i+6]; //UIDコピー
+		}
+
+		//名前読み取り
+		auto deptBytes1 = reader.ReadBlock(BLOCK_DEPT_1);
+		auto deptBytes2 = reader.ReadBlock(BLOCK_DEPT_2);
+
+		std::vector<BYTE> deptBytes;
+		deptBytes.insert(deptBytes.end(), deptBytes1.begin(), deptBytes1.end());//名前前半
+		deptBytes.insert(deptBytes.end(), deptBytes2.begin(), deptBytes2.end());//名前後半
+		std::wstring dept = CardStringUtil::FromFixedUtf8Bytes(deptBytes);
+
+	
+		wcsncpy_s(pdst->name, _countof(pdst->name), dept.c_str(), _TRUNCATE);
+
+
+		// 読み取り結果表示
+		wos_sc_inf.str(L"");
+		wos_sc_inf << L"========================================" << std::endl;
+		wos_sc_inf << L"読取日時 : " << GetCurrentTimeString() << std::endl;
+		wos_sc_inf << L"カードUID: " << CardStringUtil::BytesToHexString(uid) << std::endl;
+		wos_sc_inf << L"社員ID   : " << pdst->uid[0]<< pdst->uid[1]<<pdst->uid[2] << pdst->uid[3] << pdst->uid[4] << pdst->uid[5] << std::endl;
+		wos_sc_inf << L"所　属   : " << dept << std::endl;
+		wos_sc_inf << L"========================================" << std::endl;
+	}
+	catch (const std::exception& ex) {
+		std::wcerr << L"\n[エラー] " << ex.what() << std::endl;
+		std::wstring wstr = L"ICカード異常";
+		wcsncpy_s(pdst->name, _countof(pdst->name), wstr.c_str(), _TRUNCATE);
+		return -1;
+	}
+
+	return 0;
+}
+
+
 int COteAuxCS::close() {
+	// MIFAREリーダーの接続を閉じる
+	reader.Disconnect();
 	return 0;
 }
 

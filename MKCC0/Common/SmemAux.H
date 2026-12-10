@@ -27,6 +27,7 @@
 #define SMEM_OTE_AUX_CS_INF_NAME		L"OTE_AUX_CS_INF"
 #define SMEM_OTE_AUX_POL_INF_NAME		L"OTE_AUX_POL_INF"
 
+
 #define MUTEX_OTE_AUX_ENV_INF_NAME		L"MU_OTE_AUX_ENV_INF"
 #define MUTEX_OTE_AUX_AGENT_INF_NAME	L"MU_OTE_AUX_AGENT_INF"
 #define MUTEX_OTE_AUX_CS_INF_NAME		L"MU_OTE_AUX_CS_INF"
@@ -232,9 +233,38 @@ typedef struct _ST_VIDEO_CHK_FB {
 
 }ST_VIDEO_CHK_FB, * LPST_VIDEO_CHK_FB;
 
+typedef struct _ST_MIFARE_BLK {
+	BYTE data0[16];
+	BYTE data1[16];
+	BYTE data2[16];
+	BYTE sector[16];
+}ST_MIFARE_BLK, * LPST_MIFARE_BLK;
+
+#define OTE_IC_TYPE_MIFARE		0x01
+
+
+typedef struct _ST_OTE_UIF_BLK {
+	BYTE ic_type		= OTE_IC_TYPE_MIFARE;		//ICカードタイプ
+	BYTE ope_enable		= 0x00;
+	BYTE mainte_enable	= 0x00;
+	BYTE opt_enable		= 0x00;
+	UINT16 param		= 0;
+	BYTE uid[6]			= { 0x01, 0x02, 0x03, 0x04, 0x05, 0x06 };						//ユーザID
+	BYTE pass_code[4]	= { 0xFF,0xFF,0xFF,0xFF };	//設定パスワード
+	WCHAR name[16]		= L"No Name";				//登録名
+	BYTE sector[16];
+}ST_OTE_UIF_BLK, * LPST_OTE_UIF_BLK;
+
+
+typedef union _UN_PCSC_INF{
+	ST_MIFARE_BLK mfblk	;
+	ST_OTE_UIF_BLK ote_ic_inf;
+}UN_PCSC_INF, * LPUN_PCSC_INF;
+
 typedef struct _ST_OTE_AUX_CS_INF {					//OTEプロセスとのIF用共有メモリバッファ
 	//AUXEQからOTEプロセスへ
 	ST_VIDEO_CHK_FB st_video_chk;
+	UN_PCSC_INF		un_pcsc_inf;
 }ST_OTE_AUX_CS_INF, * LPST_OTE_AUX_CS_INF;
 
 
@@ -242,7 +272,7 @@ typedef struct _ST_OTE_AUX_CS_INF {					//OTEプロセスとのIF用共有メモリバッファ
 
 #define OTEAUXPOL_PRM_V_DELAY_H_MARGIN			40	
 #define OTEAUXPOL_PRM_V_DELAY_S_MARGIN			40
-#define OTEAUXPOL_PRM_V_DELAY_V_MARGIN			20
+#define OTEAUXPOL_PRM_V_DELAY_V_MARGIN			40
 #define OTEAUXPOL_PRM_V_DELAY_ROI_MARGIN		20
 
 #define OTEAUXPOL_CODE_V_DELAY_PRM_SAVE_START		0x2000	//映像遅延検出パラメータ自動設定ターゲットパラメータセット中

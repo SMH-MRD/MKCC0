@@ -34,6 +34,7 @@ LPST_OTE_ENV_INF	CMainPanelWindow::pOteEnvInf;
 
 LPST_OTE_AUX_AGENT_INF	CMainPanelWindow::pOteAuxAgInf;
 LPST_OTE_AUX_POL_INF	CMainPanelWindow::pOteAuxPolInf;
+LPST_OTE_AUX_CS_INF		CMainPanelWindow::pOteAuxCsInf;
 
 CSubPanelWindow*	CMainPanelWindow::pSubPanelWnd;
 CGraphicWindow*		CMainPanelWindow::pGWnd;
@@ -111,7 +112,7 @@ CMainPanelWindow::~CMainPanelWindow()
 	close();
 }
 
-void CMainPanelWindow::set_up(LPST_OTE_UI _pUi, LPST_OTE_CS_INF _pCsInf, LPST_OTE_CC_IF _pCcIf, LPST_OTE_ENV_INF _pOteEnvInf, LPST_OTE_AUX_AGENT_INF _pOteAuxAgInf, LPST_OTE_AUX_POL_INF _pOteAuxPolInf) {
+void CMainPanelWindow::set_up(LPST_OTE_UI _pUi, LPST_OTE_CS_INF _pCsInf, LPST_OTE_CC_IF _pCcIf, LPST_OTE_ENV_INF _pOteEnvInf, LPST_OTE_AUX_AGENT_INF _pOteAuxAgInf, LPST_OTE_AUX_POL_INF _pOteAuxPolInf, LPST_OTE_AUX_CS_INF _pOteAuxCsInf) {
 	pUi			= _pUi;
 	pCsInf		= _pCsInf;
 	pCcIf		= _pCcIf;
@@ -123,6 +124,7 @@ void CMainPanelWindow::set_up(LPST_OTE_UI _pUi, LPST_OTE_CS_INF _pCsInf, LPST_OT
 	//映像遅延時間計測用
 	pOteAuxAgInf= _pOteAuxAgInf;
 	pOteAuxPolInf = _pOteAuxPolInf;
+	pOteAuxCsInf = _pOteAuxCsInf;
 	return;
 };
 int CMainPanelWindow::close()
@@ -462,11 +464,11 @@ LRESULT CALLBACK CMainPanelWindow::WndProc(HWND hWnd, UINT msg, WPARAM wp, LPARA
 
 		//String更新
 		if (is_initial_draw_main) {
-			pPanelBase->pmainobjs->str_message->update();
 			pPanelBase->pmainobjs->str_crane_txt->update(CUIHelper::get_crane_txt_by_code((pCcIf->st_msg_pc_u_rcv.head.myid.serial_no & CRANE_ID_CODE_MASK)));
-
 			is_initial_draw_main = false;
 		}
+
+		pPanelBase->pmainobjs->str_message->update(L"TEST");
 
 		//GOTコマンドチェック
 		if (pCsInf->GOT_command & OTE_OPE_GOT_COM_RELEASE_CRANE) {
@@ -880,11 +882,31 @@ LRESULT CALLBACK CMainPanelWindow::WndProcJC(HWND hWnd, UINT msg, WPARAM wp, LPA
 
 		//String更新
 		if (is_initial_draw_main) {
-			pPanelBase->pmainobjs->str_message->update();
 			pPanelBase->pmainobjs->str_crane_txt->update(CUIHelper::get_crane_txt_by_code((pCcIf->st_msg_pc_u_rcv.head.myid.machine_id)));
 	
 			is_initial_draw_main = false;
 		}
+
+		wostringstream oss;
+		oss << pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.name;
+		oss << L" (" 
+			<< pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[0]
+			<< pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[1]
+			<< pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[2]
+			<< pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[3]
+			<< pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[4]
+			<< pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[5]
+			<< L") : ";
+		if (!pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[0])	oss << L" モニタのみ";
+		else {
+			if ((pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.ope_enable) || (pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.mainte_enable)) {
+				if (pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.ope_enable) oss << L" 運転可";
+				if (pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.mainte_enable) oss << L" 保守可";
+			}
+			else oss << L"モニタのみ";
+		}
+
+		pPanelBase->pmainobjs->str_message->update(oss.str().c_str());
 
 		//GOTコマンドチェック
 		if (pCsInf->GOT_command & OTE_OPE_GOT_COM_RELEASE_CRANE) {
@@ -938,7 +960,6 @@ LRESULT CALLBACK CMainPanelWindow::WndProcJC(HWND hWnd, UINT msg, WPARAM wp, LPA
 			gra.DrawString(plamp->txt.c_str(), -1, pfont, plamp->frc, plamp->pStrFormat, plamp->pTxtBrush);	//テキスト描画
 
 	}return true;
-
 	case WM_DESTROY: {
 		//hWnd = NULL;
 		KillTimer(hWnd, ID_MAIN_PANEL_TIMER);

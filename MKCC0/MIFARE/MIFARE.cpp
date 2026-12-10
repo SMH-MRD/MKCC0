@@ -12,7 +12,7 @@ constexpr BYTE BLOCK_DEPT_1 = 5;      // 16バイト (所属前半)
 constexpr BYTE BLOCK_DEPT_2 = 6;      // 16バイト (所属後半)
 
 int main() {
-#if 0
+#if 0 //MIFARE 社員情報書き出しツール
     // コンソールで日本語入出力を行うためのロケール設定
     std::locale::global(std::locale(""));
 
@@ -73,7 +73,7 @@ int main() {
     }
 
     return 0;
-#else
+#else       //MIFARE 社員情報読み出しツール
     std::locale::global(std::locale(""));
 
     try {
@@ -97,7 +97,7 @@ int main() {
         reader.AuthenticateBlock(BLOCK_EMP_ID, 0x60, 0x00);
 
         // データ読み出し
-        auto idBytes = reader.ReadBlock(BLOCK_EMP_ID);
+        auto idBytes    = reader.ReadBlock(BLOCK_EMP_ID);
         auto deptBytes1 = reader.ReadBlock(BLOCK_DEPT_1);
         auto deptBytes2 = reader.ReadBlock(BLOCK_DEPT_2);
 

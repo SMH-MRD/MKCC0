@@ -1,5 +1,6 @@
 #include "CBasicControl.h"
 #include "CSHAREDMEM.H"
+#include "SmemAux.H"
 
 #define CS_ID_MON1_TIMER  71190
 #define CS_ID_MON2_TIMER  71191
@@ -138,7 +139,13 @@ public:
     //タブパネルのFunctionボタンのリセット
     virtual void reset_panel_func_pb(HWND hDlg) override { return; };
 
+ 
+
+    std::wstring readerName;
+    int read_ote_if_blk(LPST_OTE_UIF_BLK pdst);
+
 private:
+
     //オーバーライド
     virtual HRESULT routine_work(void* pObj) override;
 
