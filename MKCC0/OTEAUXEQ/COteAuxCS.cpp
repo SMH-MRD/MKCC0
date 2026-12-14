@@ -172,6 +172,7 @@ int COteAuxCS::read_ote_if_blk(LPST_OTE_UIF_BLK pdst) {
 			for (int i = 0; i < 6; i++) {
 				pdst->uid[i] = 0; //UIDコピー
 			}
+			pdst->ic_type = 0;
 			pdst->ope_enable = 0;		//運転有効フラグ
 			pdst->mainte_enable = 0;	//メンテナンス有効フラグ
 			pdst->opt_enable = 0;		//オプション有効フラグ

@@ -883,29 +883,30 @@ LRESULT CALLBACK CMainPanelWindow::WndProcJC(HWND hWnd, UINT msg, WPARAM wp, LPA
 		//String更新
 		if (is_initial_draw_main) {
 			pPanelBase->pmainobjs->str_crane_txt->update(CUIHelper::get_crane_txt_by_code((pCcIf->st_msg_pc_u_rcv.head.myid.machine_id)));
-	
+
 			is_initial_draw_main = false;
 		}
 
 		wostringstream oss;
 		oss << pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.name;
-		oss << L" (" 
-			<< pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[0]
-			<< pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[1]
-			<< pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[2]
-			<< pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[3]
-			<< pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[4]
-			<< pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[5]
-			<< L") : ";
-		if (!pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[0])	oss << L" モニタのみ";
-		else {
-			if ((pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.ope_enable) || (pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.mainte_enable)) {
-				if (pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.ope_enable) oss << L" 運転可";
-				if (pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.mainte_enable) oss << L" 保守可";
+		if ((char)pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.ic_type == '1') {//ICカードあり
+			oss << L" (";
+			oss << (char)pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[0]
+				<< (char)pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[1]
+				<< (char)pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[2]
+				<< (char)pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[3]
+				<< (char)pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[4]
+				<< (char)pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[5];
+			oss << L") : ";
+			if (!pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.uid[0])	oss << L" モニタのみ";
+			else {
+				if ((pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.ope_enable) || (pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.mainte_enable)) {
+					if ((char)pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.ope_enable =='O') oss << L" 運転可";
+					if ((char)pOteAuxCsInf->un_pcsc_inf.ote_ic_inf.mainte_enable =='M') oss << L" 保守可";
+				}
+				else oss << L"モニタのみ";
 			}
-			else oss << L"モニタのみ";
 		}
-
 		pPanelBase->pmainobjs->str_message->update(oss.str().c_str());
 
 		//GOTコマンドチェック
@@ -2545,8 +2546,6 @@ LRESULT CALLBACK CSubPanelWindow::WndProcCom(HWND hwnd, UINT uMsg, WPARAM wParam
     }
     return DefWindowProc(hwnd, uMsg, wParam, lParam);
 }
-
-
 LRESULT CALLBACK CSubPanelWindow::WndProcCam(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
 	switch (uMsg) {
 	case WM_CREATE: {

@@ -12,7 +12,7 @@ constexpr BYTE BLOCK_DEPT_1 = 5;      // 16バイト (所属前半)
 constexpr BYTE BLOCK_DEPT_2 = 6;      // 16バイト (所属後半)
 
 int main() {
-#if 0 //MIFARE 社員情報書き出しツール
+#if 1 //MIFARE 社員情報書き出しツール
     // コンソールで日本語入出力を行うためのロケール設定
     std::locale::global(std::locale(""));
 
